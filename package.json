@@ -1,6 +1,6 @@
 {
   "name": "markdown-to-media",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "description": "Turn Markdown scripts into spoken audio or video — a dialogue-to-podcast generator with pluggable TTS services.",
   "license": "ISC",
   "author": "",

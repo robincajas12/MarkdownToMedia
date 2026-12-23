@@ -26,9 +26,8 @@ md2media video -f <file.md>        # Generate video from markdown
 ```bash
 npm install -g markdown-to-media   # or: git clone + npm install && npm run build && npm run build-cli
 
-npx md2media init mi-podcast       # Scaffold a complete npm project
+npx md2media init mi-podcast       # Scaffold a complete npm project + install dependencies
 cd mi-podcast
-npm install                        # install markdown-to-media locally
 npm run audio                      # generate audio from index.md
 ```
 

@@ -21,9 +21,7 @@
  * Docs: https://ai.google.dev/gemini-api/docs/speech-generation
  */
 
-import fs from "node:fs/promises";
-import path from "node:path";
-import { ServiceHandler, Optional } from "markdown-to-media";
+import { ServiceHandler } from "markdown-to-media";
 
 const MODEL = "gemini-3.8-flash-tts";
 const API_BASE = "https://generativelanguage.googleapis.com/v1beta";
@@ -34,11 +32,9 @@ export default class GeminiHandler extends ServiceHandler {
   }
 
   async generateVoice(parsedMarkdown) {
-    const fileName = this.generateHashForFileName(parsedMarkdown) + ".wav";
-    const outputFilePath = path.join(path.resolve(parsedMarkdown.output_dir), fileName);
-
-    // Reuse the cached clip when nothing changed (hash = service:voice:text).
-    if (this.checkIfFileExist(outputFilePath)) return Optional.of(fileName);
+    // Cache: if this exact line was already generated, reuse the clip.
+    const cached = this.getCachedVoiceFile(parsedMarkdown);
+    if (cached.isPresent()) return cached;
 
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
@@ -72,9 +68,8 @@ export default class GeminiHandler extends ServiceHandler {
       throw new Error(`Gemini TTS returned no audio: ${JSON.stringify(result).slice(0, 500)}`);
     }
 
+    // Writes the clip to the cache and returns Optional.of(<fileName>).
     // Gemini 3.8 TTS unary requests return a complete WAV (RIFF header included).
-    await fs.writeFile(outputFilePath, Buffer.from(audio, "base64"));
-    console.log(`[Gemini] Audio saved to ${outputFilePath}`);
-    return Optional.of(fileName);
+    return this.saveVoiceFile(parsedMarkdown, Buffer.from(audio, "base64"));
   }
 }

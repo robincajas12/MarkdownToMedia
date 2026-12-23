@@ -7,9 +7,8 @@
 ## 1. Quick start
 
 ```bash
-npx md2media init mi-podcast   # scaffold a complete project
+npx md2media init mi-podcast   # scaffold a complete project + install dependencies
 cd mi-podcast
-npm install                    # installs markdown-to-media locally
 ```
 
 Your project ends up looking like this:
@@ -84,16 +83,14 @@ export default class MyHandler extends ServiceHandler {
   }
 
   async generateVoice(parsedMarkdown) {
-    const { text, character, output_dir } = parsedMarkdown;
+    // Cache: reuse the clip if this exact line was already generated
+    const cached = this.getCachedVoiceFile(parsedMarkdown);
+    if (cached.isPresent()) return cached;
 
-    const fileName = this.generateHashForFileName(parsedMarkdown) + ".wav";
-    const outputFilePath = path.join(path.resolve(output_dir), fileName);
+    // ... call your TTS engine and get the audio bytes ...
 
-    if (this.checkIfFileExist(outputFilePath)) return Optional.of(fileName); // cache hit
-
-    // ... call your TTS engine, write the clip to outputFilePath ...
-
-    return Optional.of(fileName);
+    // Writes cache/<hash>.wav and returns Optional.of(<fileName>)
+    return this.saveVoiceFile(parsedMarkdown, audioBuffer);
   }
 }
 ```
@@ -108,9 +105,24 @@ You may also default-export a **factory function** `(ctx) => handler` or an **al
 |--------|---------|
 | `getServiceName()` | *Abstract.* The `service:` name this handler claims. |
 | `generateVoice(parsedMarkdown)` | *Abstract.* Generate one clip and return `Optional.of(fileName)`. |
-| `generateHashForFileName(parsedMarkdown)` | MD5 of `service:voice:text` — use it for the cache-aware file name. |
-| `checkIfFileExist(path)` | Cache lookup helper (`fs.existsSync`). |
+| `getCachedVoiceFile(parsedMarkdown, ext?)` | Cache lookup → `Optional.of(<fileName>)` when the clip already exists. Use first. |
+| `saveVoiceFile(parsedMarkdown, data, ext?)` | Writes the audio to the cache and returns `Optional.of(<fileName>)`. Use last. |
+| `getOutputFilePath(parsedMarkdown, fileName?)` | Absolute path of the clip in `output_dir` (no manual `path.join`). |
+| `getOutputFileName(parsedMarkdown, ext?)` | `<md5(service:voice:text)>.wav` — the cache-aware clip name. |
+| `generateHashForFileName(parsedMarkdown)` | The raw MD5 cache key. |
+| `checkIfFileExist(path)` | Low-level cache check (`fs.existsSync`). |
 | `next(handler)` / `getNext()` | Chain wiring (handled for you by the loader). |
+
+The two helpers cover the whole standard flow — `path`, `fs` and the hash stay out of your plugin:
+
+```js
+async generateVoice(pm) {
+  const cached = this.getCachedVoiceFile(pm);
+  if (cached.isPresent()) return cached;
+  const audio = await myTts.generate(pm.text);   // your engine
+  return this.saveVoiceFile(pm, audio);          // write + return Optional
+}
+```
 
 **`parsedMarkdown` (`ParsedMarkdown`) fields:**
 
@@ -154,9 +166,7 @@ import { ServiceHandler, Optional } from "markdown-to-media";
 `services/gemini.mjs` — no npm dependencies needed (plain `fetch`):
 
 ```js
-import fs from "node:fs/promises";
-import path from "node:path";
-import { ServiceHandler, Optional } from "markdown-to-media";
+import { ServiceHandler } from "markdown-to-media";
 
 const MODEL = "gemini-3.8-flash-tts";
 const API_BASE = "https://generativelanguage.googleapis.com/v1beta";
@@ -167,9 +177,8 @@ export default class GeminiHandler extends ServiceHandler {
   }
 
   async generateVoice(parsedMarkdown) {
-    const fileName = this.generateHashForFileName(parsedMarkdown) + ".wav";
-    const outputFilePath = path.join(path.resolve(parsedMarkdown.output_dir), fileName);
-    if (this.checkIfFileExist(outputFilePath)) return Optional.of(fileName);
+    const cached = this.getCachedVoiceFile(parsedMarkdown);
+    if (cached.isPresent()) return cached;
 
     const response = await fetch(`${API_BASE}/models/${MODEL}:generateContent`, {
       method: "POST",
@@ -191,8 +200,7 @@ export default class GeminiHandler extends ServiceHandler {
     const audio = result?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
     if (!audio) throw new Error("Gemini TTS returned no audio");
 
-    await fs.writeFile(outputFilePath, Buffer.from(audio, "base64"));
-    return Optional.of(fileName);
+    return this.saveVoiceFile(parsedMarkdown, Buffer.from(audio, "base64"));
   }
 }
 ```
@@ -221,10 +229,8 @@ npm install @google/genai
 `services/gemini.ts`:
 
 ```ts
-import fs from "node:fs/promises";
-import path from "node:path";
 import { GoogleGenAI } from "@google/genai";
-import { ServiceHandler, Optional, type ParsedMarkdown } from "markdown-to-media";
+import { ServiceHandler, type ParsedMarkdown } from "markdown-to-media";
 
 export default class GeminiHandler extends ServiceHandler {
   private ai = new GoogleGenAI({
@@ -237,9 +243,8 @@ export default class GeminiHandler extends ServiceHandler {
   }
 
   async generateVoice(parsedMarkdown: ParsedMarkdown) {
-    const fileName = this.generateHashForFileName(parsedMarkdown) + ".wav";
-    const outputFilePath = path.join(path.resolve(parsedMarkdown.output_dir), fileName);
-    if (this.checkIfFileExist(outputFilePath)) return Optional.of(fileName);
+    const cached = this.getCachedVoiceFile(parsedMarkdown);
+    if (cached.isPresent()) return cached;
 
     const response = await this.ai.models.generateContent({
       model: "gemini-3.8-flash-tts",
@@ -253,8 +258,7 @@ export default class GeminiHandler extends ServiceHandler {
     const audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
     if (!audio) throw new Error("Gemini TTS returned no audio");
 
-    await fs.writeFile(outputFilePath, Buffer.from(audio, "base64"));
-    return Optional.of(fileName);
+    return this.saveVoiceFile(parsedMarkdown, Buffer.from(audio, "base64"));
   }
 }
 ```

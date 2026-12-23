@@ -5,6 +5,8 @@ import VoiceGenerator from "../lib/VoiceGenerator.js";
 import { Character } from "../extract.js";
 import { IServiceHandler } from "./IServiceHandler.js";
 import { existsSync } from "node:fs";
+import fs from "node:fs/promises";
+import path from "node:path";
 
 export type ParsedMarkdown = {
     output_dir: string;
@@ -48,6 +50,58 @@ export abstract class ServiceHandler implements IServiceHandler
         const cachedFilePath = fileUrl;
         
         return existsSync(cachedFilePath)
+    }
+
+    /**
+     * Cache-aware clip name: `<md5(service:voice:text)><extension>`.
+     * e.g. getOutputFileName(pm) -> "ebe0c294....wav"
+     */
+    getOutputFileName(parsedMarkdown : ParsedMarkdown, extension : string = ".wav") : string
+    {
+        const ext = extension.startsWith(".") ? extension : `.${extension}`;
+        return this.generateHashForFileName(parsedMarkdown) + ext;
+    }
+
+    /**
+     * Absolute path of a clip inside the script's output_dir.
+     * e.g. getOutputFilePath(pm) -> "/project/cache/ebe0c294....wav"
+     * Pass `fileName` to resolve an existing name instead of generating one.
+     */
+    getOutputFilePath(parsedMarkdown : ParsedMarkdown, fileName? : string) : string
+    {
+        const name = fileName ?? this.getOutputFileName(parsedMarkdown);
+        return path.join(path.resolve(parsedMarkdown.output_dir), name);
+    }
+
+    /**
+     * Cache lookup: returns Optional.of(<fileName>) when the clip for this
+     * line already exists, Optional.empty() otherwise.
+     *
+     *   const cached = this.getCachedVoiceFile(pm);
+     *   if (cached.isPresent()) return cached;
+     */
+    getCachedVoiceFile(parsedMarkdown : ParsedMarkdown, extension : string = ".wav") : Optional<string>
+    {
+        const fileName = this.getOutputFileName(parsedMarkdown, extension);
+        return this.checkIfFileExist(this.getOutputFilePath(parsedMarkdown, fileName))
+            ? Optional.of(fileName)
+            : Optional.empty<string>();
+    }
+
+    /**
+     * Writes the generated audio to the cache and returns Optional.of(<fileName>).
+     * Skips the write when the clip is already cached.
+     *
+     *   return this.saveVoiceFile(pm, Buffer.from(audio, "base64"));
+     */
+    async saveVoiceFile(parsedMarkdown : ParsedMarkdown, data : Buffer, extension : string = ".wav") : Promise<Optional<string>>
+    {
+        const fileName = this.getOutputFileName(parsedMarkdown, extension);
+        const outputFilePath = this.getOutputFilePath(parsedMarkdown, fileName);
+        if (!this.checkIfFileExist(outputFilePath)) {
+            await fs.writeFile(outputFilePath, data);
+        }
+        return Optional.of(fileName);
     }
 
 }

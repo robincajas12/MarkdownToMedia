@@ -3,10 +3,33 @@ import { program } from "commander";
 import { readFile } from "./lib/fs/fslib.js";
 import {  transformToAudio, transformToVideo } from "./transformer.js";
 import fs from "node:fs/promises";
+import { existsSync } from "node:fs";
 import path from "node:path";
+import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const templatesDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "templates");
+
+function detectPackageManager(dir: string): string {
+    if (existsSync(path.join(dir, "pnpm-lock.yaml"))) return "pnpm";
+    if (existsSync(path.join(dir, "yarn.lock"))) return "yarn";
+    if (existsSync(path.join(dir, "bun.lockb")) || existsSync(path.join(dir, "bun.lock"))) return "bun";
+    return "npm";
+}
+
+function runInstall(dir: string): Promise<boolean> {
+    const pm = detectPackageManager(dir);
+    return new Promise((resolve) => {
+        console.log(`\nInstalling dependencies with ${pm}...`);
+        const child = spawn(pm, ["install"], {
+            cwd: dir,
+            stdio: "inherit",
+            shell: process.platform === "win32"
+        });
+        child.on("close", (code) => resolve(code === 0));
+        child.on("error", () => resolve(false));
+    });
+}
 
 program
     .name("markdown-to-media")
@@ -14,9 +37,10 @@ program
 
 program
     .command("init")
-    .description("Scaffold a new project (package.json, index.md, config.yml, services/, .env.template)")
+    .description("Scaffold a new project (package.json, index.md, config.yml, services/, .env.template) and install its dependencies")
     .argument("[dir]", "Project directory to create (default: current directory)")
     .option("-f, --force", "Overwrite existing files")
+    .option("--no-install", "Skip installing dependencies")
     .action(async (dir, options) => {
         const targetDir = dir ? path.resolve(dir) : process.cwd();
         await fs.mkdir(targetDir, { recursive: true });
@@ -49,10 +73,18 @@ program
             console.log(`Created ${path.relative(process.cwd(), target) || name}`);
         }
 
-        console.log(`
-Next steps:
-  ${dir ? `cd ${dir}\n  ` : ""}npm install        # install markdown-to-media locally
-  npm run audio      # generate audio from index.md`);
+        let installed = false;
+        if (options.install) {
+            installed = await runInstall(targetDir);
+            if (!installed) console.warn("Dependency installation failed — run it manually inside the project.");
+        }
+
+        const cd = dir ? `cd ${dir}\n  ` : "";
+        if (installed) {
+            console.log(`\nDone! Try:\n  ${cd}npm run audio`);
+        } else {
+            console.log(`\nNext steps:\n  ${cd}npm install\n  npm run audio`);
+        }
     });
 
 program

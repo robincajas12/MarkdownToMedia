@@ -140,9 +140,8 @@ characters:
 Scaffold a complete project (with `package.json`, npm scripts, `index.md`, `config.yml`, `services/`, `.env.template`):
 
 ```bash
-npx md2media init mi-podcast    # or: md2media init (current directory)
+npx md2media init mi-podcast    # scaffolds the project AND installs its dependencies
 cd mi-podcast
-npm install                     # installs markdown-to-media locally
 npm run audio                   # generate audio from index.md
 npm run video                   # generate video (requires <image> blocks)
 ```

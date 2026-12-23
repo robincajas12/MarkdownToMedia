@@ -56,11 +56,12 @@ md2media video -f <path>          # Generate video (requires <image> blocks)
 Typical session:
 
 ```bash
-npx md2media init mi-podcast
+npx md2media init mi-podcast   # scaffolds + installs dependencies automatically
 cd mi-podcast
-npm install
 npm run audio
 ```
+
+Use `md2media init --no-install` to skip the dependency installation.
 
 The command:
 1. Reads the Markdown file.
