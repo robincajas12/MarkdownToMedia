@@ -27,7 +27,7 @@ export async function generateVoicesForDialogue(dialogue: CharacterLine[], props
   });
 
   return (await Promise.all(results))
-    .filter((d): d is Optional<string> => typeof d !== 'function');
+    .filter((d): d is Optional<string> => typeof d !== 'function' && d.isPresent());
 }
 
 export async function joinAudioFiles(outputFiles: Optional<string>[], props: YMLProperties) {

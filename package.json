@@ -1,27 +1,42 @@
 {
   "name": "markdown-to-media",
   "version": "1.0.0",
-  "description": "Turn Markdown scripts into spoken audio — a dialogue-to-podcast generator.",
+  "description": "Turn Markdown scripts into spoken audio or video — a dialogue-to-podcast generator with pluggable TTS services.",
   "license": "ISC",
   "author": "",
   "keywords": [
     "markdown",
     "audio",
+    "video",
     "tts",
     "dialogue",
     "podcast",
+    "cli",
+    "plugin",
+    "voice",
     "loquendo",
-    "voicevox"
+    "voicevox",
+    "gemini"
   ],
   "files": [
     "dist"
   ],
   "type": "module",
-  "main": "index.js",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
-    "dev": "tsx watch server.ts",
-    "build": "tsc -p tsconfig.json && cp -r templates dist/",
-    "start": "node dist/server.js",
+    "build": "tsc -p tsconfig.build.json && cp -r templates dist/",
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "build-cli": "npm run build && npm link",
@@ -31,30 +46,17 @@
     "md2media": "dist/transformer/cli.js"
   },
   "dependencies": {
-    "@prisma/adapter-pg": "^7.9.1",
-    "@prisma/client": "^7.9.1",
     "commander": "^15.0.0",
     "dotenv": "^17.4.2",
-    "ejs": "^6.0.1",
-    "express": "^5.2.1",
     "fast-xml-parser": "^5.11.0",
-    "pg": "^8.23.0",
-    "swagger-jsdoc": "^6.3.0",
-    "swagger-ui-express": "^5.0.1",
+    "tsx": "^4.23.12",
     "yaml": "^2.9.0"
   },
   "devDependencies": {
-    "@types/express": "^5.0.6",
     "@types/jest": "^30.0.0",
     "@types/node": "^26.2.0",
-    "@types/pg": "^8.21.0",
-    "@types/swagger-jsdoc": "^6.0.4",
-    "@types/swagger-ui-express": "^4.1.8",
-    "esbuild": "^0.28.2",
     "jest": "^30.4.2",
-    "prisma": "^7.9.1",
     "ts-jest": "^29.4.12",
-    "tsx": "^4.23.12",
     "typescript": "^6.0.3"
   }
 }

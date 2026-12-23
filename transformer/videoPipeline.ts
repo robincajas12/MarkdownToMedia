@@ -32,7 +32,7 @@ export async function generateVoicesForBlocks(blocks: MediaBlock[], props: YMLPr
       });
 
       const characterLines = (await Promise.all(results))
-        .filter((d): d is Optional<string> => typeof d !== "function");
+        .filter((d): d is Optional<string> => typeof d !== "function" && d.isPresent());
 
       return {
         ...block,

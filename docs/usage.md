@@ -23,10 +23,15 @@ You don't need both TTS engines — configure at least one and point your charac
 ## 2. Installation & build
 
 ```bash
+npm install -g markdown-to-media   # install from npm (recommended)
+```
+
+Or from source:
+
+```bash
 npm install
 npm run build        # compiles TypeScript into dist/
-npm run build-cli    # bundles the CLI entrypoint (dist/transformer/cli.js)
-npm link             # exposes `md2media` on your PATH
+npm run build-cli    # builds + `npm link` to expose `md2media` on your PATH
 ```
 
 After that, verify it works:
@@ -40,17 +45,21 @@ md2media --help
 ## 3. CLI usage
 
 ```bash
-md2media audio -f <path-to-markdown-file>    # generate audio only
-md2media video -f <path-to-markdown-file>    # generate video (requires <image> blocks)
+md2media init [dir]               # Scaffold a new project (package.json, scripts, services/)
+md2media audio -f <path>          # Generate audio only
+md2media video -f <path>          # Generate video (requires <image> blocks)
 ```
 
-- `-f, --file <string>` — path to the Markdown script. Required.
+- `init [dir]` — creates a complete project in `dir` (or the current directory): `package.json` with `npm run audio` / `npm run video` scripts, `index.md`, `config.yml`, `services/example.mjs`, `.env.template`.
+- `-f, --file <string>` — path to the Markdown script. Required for `audio`/`video`.
 
-Example:
+Typical session:
 
 ```bash
-md2media audio -f index.md
-md2media video -f index.md
+npx md2media init mi-podcast
+cd mi-podcast
+npm install
+npm run audio
 ```
 
 The command:
@@ -98,6 +107,7 @@ use:
 | Key | Type | Description |
 |-----|------|-------------|
 | `use` | `string[]` | Paths to YAML config files to load and merge. See [Config YAML](#5-config-yaml). |
+| `services` | `string[]` | Extra custom TTS plugin files/folders to load (the `services/` folder next to the script is scanned automatically). See [Custom voices](plugins.md). |
 | `output_dir` | `string` | Directory where the per-line WAV clips are stored (default `./cache`). |
 | `output_file` | `string` | Path of the final joined WAV (default `./result.wav`). |
 | `characters` | `object[]` | List of characters. See [Characters](#52-characters). |
@@ -198,7 +208,7 @@ Each character is an object with:
 | Key | Type | Description |
 |-----|------|-------------|
 | `name` | `string` | The name used in the script (`@name:`). Must match exactly. |
-| `service` | `string` | `"loquendo"` or `"voicevox"`. Determines which TTS engine generates this character's voice. |
+| `service` | `string` | `"loquendo"`, `"voicevox"`, or any service name provided by a [custom plugin](plugins.md). Determines which TTS engine generates this character's voice. |
 | `voice` | `string` | The voice to use — see per-service docs below. |
 
 ### 5.4 Replacements
@@ -274,6 +284,19 @@ Setup:
 ```
 Then verify with `curl http://127.0.0.1:50021/speakers`.
 
+### 7.3 Custom services (your own implementation)
+
+Drop a `.js`/`.mjs`/`.ts` file into the `services/` folder next to your script (or list extra paths under the `services:` config key) to add your own TTS engine — Google Gemini, ElevenLabs, Azure, a local model, anything. Implementations can be written in JavaScript **or TypeScript** (compiled on the fly) and can declare their own npm dependencies.
+
+```yaml
+characters:
+  - name: Narrador
+    voice: Kore
+    service: gemini    # provided by services/gemini.mjs
+```
+
+See the [custom voices guide](plugins.md) for the full contract and a complete Google Gemini example (`md2media init` scaffolds one in `services/example.mjs`).
+
 ---
 
 ## 8. How it works (pipeline)
@@ -284,9 +307,10 @@ For `md2media audio -f index.md`:
 2. **Load config** — every file listed in `use:` is read, YAML-parsed, and merged over the front matter.
 3. **Prepare output** — `output_dir` (default `./cache`) is created.
 4. **Generate voices** — for each dialogue line the matching character is looked up, then dispatched through a **handler chain**:
+   - Handlers loaded from `services/` (your [custom implementations](plugins.md)) run first and can override built-ins by service name.
    - `LoquendoHandler` handles `service: loquendo`
    - `VoicevoxHandler` handles `service: voicevox`
-   - Unknown services fall through and produce nothing.
+   - Unknown services are skipped with a warning.
 5. **Cache check** — before generating, the tool computes an MD5 hash of `service:voice:text`. If the file already exists, the cached clip is reused (no regeneration).
 6. **Join** — `ffmpeg` concatenates all clips in script order into `output_file` (default `./result.wav`).
 

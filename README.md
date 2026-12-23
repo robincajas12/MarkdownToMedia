@@ -6,7 +6,7 @@
 
 **Write your podcast or video as a Markdown dialogue. Let TTS voices act it out. Get audio or video files.**
 
-[Demo](#demo) • [Examples](#examples) • [Syntax](#syntax) • [Usage](#usage) • [Install](#install) • [Docs](#docs)
+[Demo](#demo) • [Examples](#examples) • [Syntax](#syntax) • [Usage](#usage) • [Install](#install) • [Plugins from npm](#plugins-from-npm) • [Custom voices](#custom-voices) • [Docs](#docs)
 
 </div>
 
@@ -137,20 +137,35 @@ characters:
 
 ## Usage
 
-Create a new project (`.env.template`, `config.yml`, `index.md`):
+Scaffold a complete project (with `package.json`, npm scripts, `index.md`, `config.yml`, `services/`, `.env.template`):
 
 ```bash
-md2media init
+npx md2media init mi-podcast    # or: md2media init (current directory)
+cd mi-podcast
+npm install                     # installs markdown-to-media locally
+npm run audio                   # generate audio from index.md
+npm run video                   # generate video (requires <image> blocks)
 ```
 
-Then render a script:
+The generated `package.json` wires the scripts for you:
+
+```json
+{
+  "scripts": {
+    "audio": "md2media audio -f index.md",
+    "video": "md2media video -f index.md"
+  }
+}
+```
+
+You can also run the CLI directly against any script:
 
 ```bash
 md2media audio -f <script.md>    # generate audio only
 md2media video -f <script.md>    # generate video (requires <image> blocks)
 ```
 
-Example:
+Example against the bundled examples:
 
 ```bash
 cp examples/.env.example .env   # then edit .env with your real paths
@@ -163,15 +178,83 @@ Per-line clips are cached by an MD5 of `service:voice:text`, so rerunning a scri
 
 ---
 
+## Plugins from npm
+
+Like any framework, third-party services can be installed as npm packages:
+
+```bash
+npm install md2media-plugin-gemini    # install the plugin
+```
+
+Packages named `md2media-plugin-*` are **auto-discovered** from your `package.json` — no config needed. Or list any package explicitly:
+
+```markdown
+---
+services:
+  - md2media-plugin-gemini
+  - ./services/my-local-implementation.ts
+---
+```
+
+Anyone can publish a plugin: it's an npm package whose default export is a class extending `ServiceHandler` (see [Custom voices](#custom-voices)).
+
+---
+
+## Custom voices
+
+The built-in services are `loquendo` and `voicevox`, but you can plug in **any** TTS engine — Google Gemini, ElevenLabs, Azure, your own API — by dropping a file into the `services/` folder of your project:
+
+```
+my-podcast/
+├── index.md
+├── config.yml
+├── .env                  # your API keys
+└── services/
+    └── example.mjs       # a working Gemini TTS implementation — copy and adapt it
+```
+
+```yaml
+# config.yml
+characters:
+  - name: Narrador
+    voice: Kore           # passed straight to your implementation
+    service: gemini       # matches getServiceName() in your plugin
+```
+
+- Implementations can be written in **JavaScript or TypeScript** — no build step (TypeScript is compiled on the fly).
+- Each plugin can declare its own npm dependencies: just `npm install` them in your project and `import` them from the plugin.
+- Plugins import `markdown-to-media` by name, so install it in your project too: `npm install markdown-to-media`.
+- `md2media init` scaffolds `services/example.mjs` with a complete Google Gemini TTS implementation.
+
+See the [custom voices guide](docs/plugins.md) for the full contract and more examples.
+
+---
+
 ## Install
 
 Requirements: **Node.js 18+**, **ffmpeg**, and at least one TTS engine (see [setup guides](#docs)).
 
+### From npm (recommended)
+
 ```bash
+npm install -g markdown-to-media   # installs the `md2media` CLI
+md2media --help
+```
+
+Or locally in a project (so plugins can `import` it by name):
+
+```bash
+npm install markdown-to-media
+npx md2media --help
+```
+
+### From source
+
+```bash
+git clone <repo> && cd MarkdownToMedia
 npm install
 npm run build
-npm run build-cli
-npm link            # makes `md2media` available on your PATH
+npm run build-cli     # builds + `npm link` to expose `md2media` on your PATH
 ```
 
 Verify it works:
@@ -187,6 +270,7 @@ md2media --help
 | Doc | Description |
 |-----|-------------|
 | [`docs/usage.md`](docs/usage.md) | Full usage guide: syntax, config, caching, troubleshooting |
+| [`docs/plugins.md`](docs/plugins.md) | Custom voices: write your own TTS service (JS/TS, Gemini example) |
 | [`docs/setup/node.md`](docs/setup/node.md) | Install Node.js + the project |
 | [`docs/setup/ffmpeg.md`](docs/setup/ffmpeg.md) | Install ffmpeg |
 | [`docs/setup/env.md`](docs/setup/env.md) | Set up the `.env` file |

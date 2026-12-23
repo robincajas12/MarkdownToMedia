@@ -4,6 +4,7 @@ node_modules/
 # Variables de entorno (contienen secretos)
 .env
 .env.*
+!.env.template
 
 # Builds
 dist/

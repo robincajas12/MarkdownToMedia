@@ -1,25 +1,20 @@
-import path, { join } from "node:path";
-import Loquendo from "./lib/Loquendo.js";
-import { Optional } from "./lib/resultHandlers/Optional.js";
-import Voicevox from "./lib/Voicevox.js";
-import { FFMPEGJoinTool } from "./mediaProcessing/FFMPEGJoinTool.js";
-import { getYMLPropertiesInCascade, parseMarkdown, parseMarkdownAndXML, replaceText, YMLProperties } from "./extract.js";
-import { LoquendoHandler } from "./handlers/LoquendoHandler.js";
-import { ParsedMarkdown } from "./handlers/ServiceHandler.js";
-import { VoiceBoxHandler } from "./handlers/VoicevoxHandler.js";
+import path from "node:path";
 import fs from "node:fs/promises";
 import dotenv from 'dotenv'
+import { getYMLPropertiesInCascade, parseMarkdown, parseMarkdownAndXML, YMLProperties } from "./extract.js";
+import { buildServiceHandlerChain } from "./handlers/pluginLoader.js";
 import { generateVoicesForBlocks, generateBlockVideo, generateFinalVideo } from "./videoPipeline.js";
 import { generateVoicesForDialogue, joinAudioFiles } from "./audioPipeline.js";
 
 dotenv.config()
-const loquendo = new Loquendo(process.env.LOQUENDO_PATH || "", process.env.OS || "LINUX");
-const voicevox = new Voicevox(process.env.VOICEVOX_URL || "http://127.0.0.1:50021");
 
-const loquendoHandler = new LoquendoHandler(loquendo)
-const voicevoxHandler = new VoiceBoxHandler(voicevox)
-loquendoHandler.next(voicevoxHandler)
-
+export interface TransformOptions {
+    /**
+     * Directory of the Markdown script. `use:` and `services:` paths resolve
+     * against it. Defaults to `process.cwd()`.
+     */
+    baseDir?: string;
+}
 
 export async function checkIfCacheFolderExistIfNotCreate(output_dir : string = './cache')
 {
@@ -32,23 +27,24 @@ export async function checkIfCacheFolderExistIfNotCreate(output_dir : string = '
     }
 }
 
-export async function transformToAudio(markdown: string) {
+export async function transformToAudio(markdown: string, options: TransformOptions = {}) {
     const parsedMarkdown = parseMarkdown(markdown);
-    
-    const props: YMLProperties = await getYMLPropertiesInCascade(parsedMarkdown.metadata);
+
+    const props: YMLProperties = await getYMLPropertiesInCascade(parsedMarkdown.metadata, options.baseDir);
     if(!await checkIfCacheFolderExistIfNotCreate(props.output_dir)) 
     {
         console.log("Can't set cache folder to: ", props.output_dir || './cache')
         return
     }
 
-    const outputFiles = await generateVoicesForDialogue(parsedMarkdown.dialogue, props, loquendoHandler);
+    const handler = await buildServiceHandlerChain(props, options.baseDir);
+    const outputFiles = await generateVoicesForDialogue(parsedMarkdown.dialogue, props, handler);
     console.log(outputFiles);
     return joinAudioFiles(outputFiles, props);
 }
 
-export async function transformToVideo(markdown: string) {
-  const res = await parseMarkdownAndXML(markdown);
+export async function transformToVideo(markdown: string, options: TransformOptions = {}) {
+  const res = await parseMarkdownAndXML(markdown, options.baseDir);
   const props = res.metadata;
 
   if (!await checkIfCacheFolderExistIfNotCreate(props.output_dir)) {
@@ -56,7 +52,8 @@ export async function transformToVideo(markdown: string) {
     return;
   }
 
-  const blocksWithVoices = await generateVoicesForBlocks(res.blocks, props, loquendoHandler);
+  const handler = await buildServiceHandlerChain(props, options.baseDir);
+  const blocksWithVoices = await generateVoicesForBlocks(res.blocks, props, handler);
   const videos = await Promise.all(blocksWithVoices.map(item => generateBlockVideo(item, props)));
   const outputFile = props.output_file || './result.mp4';
   const outputPath = path.resolve(outputFile.replace(/\.[^.]+$/, '.mp4'));

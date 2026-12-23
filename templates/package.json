@@ -1,0 +1,13 @@
+{
+  "name": "mi-podcast",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "audio": "md2media audio -f index.md",
+    "video": "md2media video -f index.md"
+  },
+  "devDependencies": {
+    "markdown-to-media": "^1.0.0"
+  }
+}

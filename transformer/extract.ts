@@ -60,16 +60,26 @@ export type Character = {
 
 export type YMLProperties = {
   use?: string[],
+  services?: string[];
   output_dir?: string;
   output_file?: string;
   api_url?: string;
   replacements?: Record<string, string>;
   characters?: Array<Character>;
 };
+
+function normalizeStringArray(value: unknown): string[] | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value === "string") return [value];
+  if (Array.isArray(value)) return value.filter((item): item is string => typeof item === "string");
+  return undefined;
+}
+
 export function getYMLProperties(metadata: Record<string, unknown>): YMLProperties {
   const urlMatch = (metadata.api_url ?? metadata.apiUrl ?? metadata.url) as string | undefined;
   return {
     use: metadata.use as string[],
+    services: normalizeStringArray(metadata.services ?? metadata.plugins),
     output_dir: metadata.output_dir as string,
     output_file: metadata.output_file as string,
     api_url: urlMatch,

@@ -15,28 +15,31 @@ You only need one TTS engine (Loquendo or VOICEVOX), not both.
 ## CLI Commands
 
 ```bash
-md2media init                    # Create new project files
-md2media init --force            # Overwrite existing files
-md2media audio -f <file.md>      # Generate audio from markdown
-md2media video -f <file.md>      # Generate video from markdown
+md2media init [dir]                # Create a complete project (package.json, index.md, config.yml, services/)
+md2media init --force              # Overwrite existing files
+md2media audio -f <file.md>        # Generate audio from markdown
+md2media video -f <file.md>        # Generate video from markdown
 ```
 
 ## Quick Start
 
 ```bash
-npm install
-npm run build
-npm run build-cli
-npm link
+npm install -g markdown-to-media   # or: git clone + npm install && npm run build && npm run build-cli
 
-md2media init                    # Creates index.md, config.yml, .env.template
-# Edit .env with your TTS paths
-md2media audio -f index.md       # Generate audio
+npx md2media init mi-podcast       # Scaffold a complete npm project
+cd mi-podcast
+npm install                        # install markdown-to-media locally
+npm run audio                      # generate audio from index.md
 ```
+
+## Extending
+
+Put your own TTS implementation in `services/` (JavaScript or TypeScript) — see [Custom voices](plugins.md).
 
 ## See also
 
 - [Usage guide](usage.md)
+- [Custom voices (plugins)](plugins.md)
 - [Setup: Node.js](setup/node.md)
 - [Setup: ffmpeg](setup/ffmpeg.md)
 - [Setup: .env](setup/env.md)

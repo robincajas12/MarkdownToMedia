@@ -29,9 +29,10 @@ export abstract class ServiceHandler implements IServiceHandler
         if(parsedMarkdown.character.service !== this.getServiceName())
         {
             const next : ServiceHandler | undefined = this.getNext()
-            if(next !== undefined) return next.generateVoice(parsedMarkdown)
-            else return Optional.empty<string>()
-            
+            if(next !== undefined) return next.generateVoiceOrNext(parsedMarkdown)
+
+            console.warn(`[md2media] No service handler matched "${parsedMarkdown.character.service}". Check characters[].service in your config. Line skipped.`)
+            return Optional.empty<string>()
         }
         return this.generateVoice(parsedMarkdown);
     }

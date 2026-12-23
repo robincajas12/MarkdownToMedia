@@ -1,5 +1,8 @@
 output_dir: ./cache
 output_file: ./result.wav
+# Extra custom TTS implementations (./services/ is scanned automatically):
+# services:
+#   - ./services
 characters:
   - name: Narrador
     voice: Jorge

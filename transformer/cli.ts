@@ -14,13 +14,17 @@ program
 
 program
     .command("init")
-    .description("Scaffold a new project (index.md, config.yml, .env.template)")
+    .description("Scaffold a new project (package.json, index.md, config.yml, services/, .env.template)")
+    .argument("[dir]", "Project directory to create (default: current directory)")
     .option("-f, --force", "Overwrite existing files")
-    .action(async (options) => {
-        const files = [".env.template", "index.md", "config.yml"];
+    .action(async (dir, options) => {
+        const targetDir = dir ? path.resolve(dir) : process.cwd();
+        await fs.mkdir(targetDir, { recursive: true });
+
+        const files = ["package.json", ".env.template", "index.md", "config.yml", "services/example.mjs"];
 
         for (const name of files) {
-            const target = path.resolve(name);
+            const target = path.resolve(targetDir, name);
             const exists = await fs
                 .access(target)
                 .then(() => true)
@@ -34,9 +38,21 @@ program
                 console.error(`Template not found: ${name}`);
                 continue;
             }
-            await fs.writeFile(target, template.get());
-            console.log(`Created ${name}`);
+            await fs.mkdir(path.dirname(target), { recursive: true });
+
+            let content = template.get();
+            if (name === "package.json" && dir) {
+                // Name the manifest after the project folder, like create-vite does.
+                content = content.replace('"name": "mi-podcast"', `"name": ${JSON.stringify(path.basename(targetDir))}`);
+            }
+            await fs.writeFile(target, content);
+            console.log(`Created ${path.relative(process.cwd(), target) || name}`);
         }
+
+        console.log(`
+Next steps:
+  ${dir ? `cd ${dir}\n  ` : ""}npm install        # install markdown-to-media locally
+  npm run audio      # generate audio from index.md`);
     });
 
 program
@@ -54,7 +70,7 @@ program
 
         console.log("Reading:", filePath);
 
-        transformToAudio(file.get());
+        transformToAudio(file.get(), { baseDir: path.dirname(filePath) });
     });
 
 program
@@ -72,7 +88,7 @@ program
 
         console.log("Reading:", filePath);
 
-        console.log(await transformToVideo(file.get()));
+        console.log(await transformToVideo(file.get(), { baseDir: path.dirname(filePath) }));
     });
 
 
