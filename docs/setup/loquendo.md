@@ -61,6 +61,8 @@ characters:
 
 ## Troubleshooting
 
+- `Unsupported OS: ...` — `OS` must be `LINUX` (the only supported value).
+- `Error executing command: ...` or no clip generated — check `LOQUENDO_PATH` points to the real `TTSFileGenerator.exe` and that the `.env` is in the folder where you run the command.
 - `wine` errors about missing audio libs — install wine's audio dependencies for your distro (e.g. `winealsa`/`winepulse`).
 - "Speaker not found" — the voice pack for that speaker isn't installed; install it or use an installed one.
 
@@ -68,3 +70,4 @@ characters:
 
 - [Setting up the `.env` file](env.md)
 - [Setting up VOICEVOX](voicevox.md)
+- [Usage guide](../usage.md)

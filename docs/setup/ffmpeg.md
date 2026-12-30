@@ -1,6 +1,6 @@
 # Setup: ffmpeg
 
-`md2media` uses `ffmpeg` to **concatenate** all the per-line audio clips into the final output file. It must be available in your `PATH` as the `ffmpeg` command.
+`md2media` uses `ffmpeg` to **join** all the per-line audio clips into the final audio file, and to build and join video segments. It must be available in your `PATH` as the `ffmpeg` command.
 
 ## Linux (Debian / Ubuntu)
 
@@ -23,8 +23,8 @@ brew install ffmpeg
 
 ## Windows
 
-- Download from https://ffmpeg.org/download.html or install via a package manager (e.g. `choco install ffmpeg` or `winget install ffmpeg`).
-- Make sure the `ffmpeg.exe` directory is added to your `PATH`.
+- Download from https://ffmpeg.org/download.html, or install with a package manager (`winget install ffmpeg` / `choco install ffmpeg`).
+- Make sure the folder containing `ffmpeg.exe` is added to `PATH`.
 
 ## Verify
 
@@ -32,4 +32,6 @@ brew install ffmpeg
 ffmpeg -version
 ```
 
-If it prints version info, ffmpeg is ready. `md2media` will call it automatically when joining audio. If ffmpeg is missing, the tool still generates the per-line clips in the cache directory, but the final joined file will not be produced.
+If it prints version info, ffmpeg is ready — `md2media` calls it automatically.
+
+**If ffmpeg is missing:** the per-line clips are still generated in `cache/`, but the run fails before producing the final file (you'll see an error like `spawn ffmpeg ENOENT`).

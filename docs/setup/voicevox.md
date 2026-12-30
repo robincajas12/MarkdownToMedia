@@ -1,6 +1,6 @@
 # Setup: VOICEVOX
 
-[VOICEVOX](https://voicevox.hiroshiba.jp/) is a free, open-source Japanese text-to-speech engine that runs **locally** and exposes an HTTP API. `md2media` uses its `/speakers`, `/audio_query` and `/synthesis` endpoints.
+[VOICEVOX](https://voicevox.hiroshiba.jp/) is a free, open-source Japanese text-to-speech engine that runs **locally** and exposes an HTTP API. `md2media` uses it through its `voicevox` service.
 
 ## 1. Install VOICEVOX
 
@@ -10,9 +10,7 @@ Download the app for your OS from https://voicevox.hiroshiba.jp/ and run it. The
 
 **Option B — VOICEVOX Engine (standalone)**
 
-- Download the latest engine release from https://github.com/VOICEVOX/voicevox_engine/releases/latest
-- Run it (it listens on port `50021` by default).
-- Or use Docker:
+- Download the latest engine release from https://github.com/VOICEVOX/voicevox_engine/releases/latest and run it (it listens on port `50021` by default), or use Docker:
 
   ```bash
   docker pull voicevox/voicevox_engine:cpu-latest
@@ -25,11 +23,11 @@ Download the app for your OS from https://voicevox.hiroshiba.jp/ and run it. The
 curl http://127.0.0.1:50021/speakers
 ```
 
-A JSON array of speakers means it's working. The interactive API docs live at `http://127.0.0.1:50021/docs`.
+A JSON array of speakers means it's working. Interactive API docs: `http://127.0.0.1:50021/docs`.
 
-## 3. Configure `.env`
+## 3. Configure `.env` (optional)
 
-Add the URL to your `.env` (or rely on the default):
+The default URL already matches, so you only need this if your server runs elsewhere:
 
 ```bash
 VOICEVOX_URL=http://127.0.0.1:50021
@@ -37,13 +35,11 @@ VOICEVOX_URL=http://127.0.0.1:50021
 
 ## 4. Find a voice id
 
-List the available speakers and their style ids:
-
 ```bash
 curl -s http://127.0.0.1:50021/speakers | python3 -m json.tool
 ```
 
-VOICEVOX voices are Japanese; the classic character **Zundamon** (`id 5`) is a common choice.
+Each speaker has styles with numeric ids. The classic character **Zundamon** (`id 5`) is a common choice.
 
 ## 5. Use it in your script
 
@@ -55,10 +51,19 @@ characters:
 ```
 
 `voice` accepts:
+
 - a **numeric id** (e.g. `5`), or
-- a **name** matching `Speaker (Style)`, `Speaker Style`, or just `Speaker`.
+- a **name** matching `Speaker (Style)`, `Speaker Style`, or just `Speaker` (case-insensitive).
+
+> If the name doesn't match any speaker, VOICEVOX silently falls back to style id `3`. If the voice sounds wrong, verify the id/name against `/speakers`.
+
+## Troubleshooting
+
+- **Connection errors** — the server isn't running, or `VOICEVOX_URL` points elsewhere.
+- **`Voicevox audio_query falló (...)`** — check the text and speaker id; see the server logs.
 
 ## Related
 
 - [Setting up the `.env` file](env.md)
 - [Setting up Loquendo](loquendo.md)
+- [Usage guide](../usage.md)

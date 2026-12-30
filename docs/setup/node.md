@@ -1,51 +1,41 @@
-# Setup: Node.js + project installation
+# Setup: Node.js
 
-`md2media` is a Node.js CLI. You need **Node.js 18 or newer** (the project targets ES2023/NodeNext) plus `npm`.
+`md2media` is a command-line tool that runs on **Node.js 18 or newer**. You also need `npm`, which is included with Node.js.
 
-## 1. Install Node.js
+## 1. Check if you already have it
 
-- **Recommended:** install via [nvm](https://github.com/nvm-sh/nvm):
+```bash
+node -v     # must print v18 or higher
+npm -v
+```
+
+If both print a version, you are done — go to [ffmpeg](ffmpeg.md).
+
+## 2. Install Node.js
+
+- **All platforms:** download the installer (LTS version) from https://nodejs.org and run it.
+- **Linux (nvm)** — recommended if you prefer not to touch the system Node:
 
   ```bash
   curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+  # restart the terminal, then:
   nvm install node
-  node -v   # should print v18 or higher
+  node -v    # v18 or higher
   ```
 
-- Or download the installer from https://nodejs.org
+- **Linux (package manager):** `sudo apt install nodejs npm` (Debian/Ubuntu) or `sudo dnf install nodejs npm` (Fedora). Check the version — some distros ship older releases; use the official installer or nvm if it's below 18.
 
-## 2. Install the project dependencies
-
-From the project root:
+## 3. Verify
 
 ```bash
-npm install
+node -v
+npm -v
+ffmpeg -version    # after installing ffmpeg: see ffmpeg.md
 ```
 
-## 3. Build the CLI
+## 4. What's next
 
-```bash
-npm run build       # compiles TypeScript into dist/
-npm run build-cli   # bundles the CLI entrypoint (dist/transformer/cli.js)
-```
-
-## 4. Make `md2media` available on your PATH
-
-```bash
-npm link
-```
-
-This creates the `md2media` command globally. Verify:
-
-```bash
-md2media --help
-md2media audio --help
-md2media video --help
-```
-
-## 5. What's next
-
-- [Setting up the `.env` file](env.md)
-- [Setting up VOICEVOX](voicevox.md)
-- [Setting up Loquendo](loquendo.md)
-- [Setting up ffmpeg](ffmpeg.md)
+- [Install ffmpeg](ffmpeg.md)
+- [Set up the `.env` file](env.md)
+- [Set up VOICEVOX](voicevox.md) or [Loquendo](loquendo.md)
+- [Back to the usage guide](../usage.md)
